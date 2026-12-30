@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "node.open-sea",
+	"version": "0.1.0",
+	"title": "Open Sea",
+	"description": "An open sea behind your Pi Roam: a living WebGL2 ocean with sunrise and sunset light and a translucent glass interface. Waves, daylight and glass are yours to tune.",
+	"requires": ["pi.chrome", "pi.preferences"]
+}

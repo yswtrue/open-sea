@@ -1,0 +1,144 @@
+/*
+ * The ocean layer and the translucent glass skin over Pi Roam.
+ *
+ * The canvas sits fixed behind `#root` (which isolates its stacking context). While `[data-ocean]` is on `<html>`,
+ * Pi's layout wrappers become transparent (no stacked double-opacity) so the single scrim + floating glass panels
+ * reveal the living ocean cleanly while keeping text legible. When the plugin is turned off, `data-ocean`, the canvas
+ * and the scrim are all removed and Pi returns to its own colours.
+ */
+
+:root[data-ocean] {
+	/* Defaults until `hold.ts` writes the person's slider values. */
+	--ocean-firm: 69%;
+	--ocean-scrim: 29%;
+	--ocean-edge: color-mix(in srgb, var(--semantic-color-text-primary) 14%, transparent);
+	--ocean-sheen: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
+	background: transparent;
+}
+
+:root[data-ocean] body {
+	background: transparent;
+}
+
+/* The living sea behind the whole app. If WebGL2 is unavailable (`data-still`), CSS paints a calm ocean gradient. */
+canvas[data-ocean-sea] {
+	position: fixed;
+	inset: 0;
+	z-index: -2;
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse 70% 45% at 32% 48%, rgb(255 190 130 / 0.35), transparent 65%),
+		linear-gradient(180deg, #2b3f6b 0%, #7ea0b8 42%, #ffab74 58%, #1c6b7e 62%, #0a2d40 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root[data-ocean]:not([data-color-scheme="light"]) canvas[data-ocean-sea] {
+		background:
+			radial-gradient(ellipse 65% 40% at 35% 48%, rgb(160 190 230 / 0.2), transparent 65%),
+			linear-gradient(180deg, #050b18 0%, #14263c 48%, #103244 60%, #010812 100%);
+	}
+}
+
+:root[data-ocean][data-color-scheme="dark"] canvas[data-ocean-sea] {
+	background:
+		radial-gradient(ellipse 65% 40% at 35% 48%, rgb(160 190 230 / 0.2), transparent 65%),
+		linear-gradient(180deg, #050b18 0%, #14263c 48%, #103244 60%, #010812 100%);
+}
+
+/* A single light scrim over the sea so foreground text stays readable without hiding the horizon and waves. */
+[data-ocean-scrim] {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-scrim), transparent);
+}
+
+/* Clear structural wrappers so opacity does not multiply across nested containers. */
+:root:root[data-ocean] #root,
+:root:root[data-ocean] [data-frame],
+:root:root[data-ocean] [data-frame] main,
+:root:root[data-ocean] [data-area],
+:root:root[data-ocean] [data-coding-app] {
+	background: transparent;
+}
+
+/* Remove nested panel backgrounds inside the sidebar so the frosted sidebar reads as one uniform glass sheet. */
+:root:root:root:root:root[data-ocean] [data-coding-sidebar] [data-coding-rail] {
+	background: transparent;
+}
+
+/* Floating glass surfaces: header bar, sidebar, tab strip and composer. */
+:root:root[data-ocean] [data-frame] > header:not([data-top-bar="row"]) {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
+	-webkit-backdrop-filter: blur(18px) saturate(1.15);
+	backdrop-filter: blur(18px) saturate(1.15);
+}
+
+:root:root[data-ocean] [data-coding-sidebar],
+:root:root[data-ocean] [data-coding-drawer] {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+	backdrop-filter: blur(18px) saturate(1.2);
+}
+
+:root:root[data-ocean] :is([data-pane-tabs], [data-coding-strip]) {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+}
+
+:root:root:root:root:root[data-ocean] [data-composer],
+:root:root:root:root:root[data-ocean] [data-coding-start-composer] [data-composer] {
+	--glass-lets: 0.35;
+	border: 1px solid var(--ocean-edge);
+	border-radius: 18px;
+	background: color-mix(in srgb, var(--semantic-color-background-surface) max(var(--ocean-firm), 64%), transparent);
+	-webkit-backdrop-filter: blur(20px) saturate(1.2);
+	backdrop-filter: blur(20px) saturate(1.2);
+	/* In case a host wraps the composer in a rounded surface element, mirror the radius and clip cleanly. */
+	overflow: clip;
+}
+
+/* The sea's translucent composer: keep the rounded box and clear any square background behind it. */
+:root:root:root:root:root[data-ocean] [data-coding-start-composer],
+:root:root:root:root:root[data-ocean] [data-coding-start-composer] > div,
+:root:root:root:root:root[data-ocean] [data-composer] > * {
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+}
+
+:root:root:root:root:root[data-ocean] [data-composer] > * {
+	border-radius: inherit;
+}
+
+/* Keep menus and dialogs legible over the sea. */
+:root:root[data-ocean] [data-base-ui-portal] :is([data-side], [role="dialog"], [role="alertdialog"]) {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) max(var(--ocean-firm), 76%), transparent);
+	-webkit-backdrop-filter: blur(22px) saturate(1.15);
+	backdrop-filter: blur(22px) saturate(1.15);
+}
+
+/* Reduce blur on devices asking for less transparency or higher contrast (`sea-hold.tsx` sets `data-ocean-solid`). */
+:root:root[data-ocean][data-ocean-solid] {
+	--ocean-firm: 100%;
+	--ocean-scrim: 100%;
+}
+
+:root:root[data-ocean][data-ocean-solid]
+	:is(
+		[data-frame] > header,
+		[data-coding-sidebar],
+		[data-coding-drawer],
+		[data-pane-tabs],
+		[data-coding-strip],
+		[data-composer],
+		[data-base-ui-portal] :is([data-side], [role="dialog"], [role="alertdialog"])
+	) {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
