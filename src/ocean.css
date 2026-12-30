@@ -9,8 +9,15 @@
 
 :root[data-ocean] {
 	/* Defaults until `hold.ts` writes the person's slider values. */
-	--ocean-firm: 69%;
-	--ocean-scrim: 29%;
+	--ocean-firm: 60%;
+	--ocean-chat-firm: 84%;
+	--ocean-settings-firm: 86%;
+	--ocean-composer-firm: 66%;
+	--ocean-blur: 12px;
+	--ocean-chat-blur: 20px;
+	--ocean-settings-blur: 20px;
+	--ocean-composer-blur: 14px;
+	--ocean-scrim: 8%;
 	--ocean-edge: color-mix(in srgb, var(--semantic-color-text-primary) 14%, transparent);
 	--ocean-sheen: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
 	background: transparent;
@@ -71,24 +78,115 @@ canvas[data-ocean-sea] {
 	background: transparent;
 }
 
+/*
+ * Readability pass for Settings & Transcript over the living ocean.
+ *
+ * Important: never put `background` or `padding` on Elanor's Ticker lines (`[data-transcript-step-row]`,
+ * `[data-transcript-thought-row]`, `[data-transcript-activity]`) because their `::before` highlight uses negative
+ * inline insets and exact line-height. Instead, give the transcript *scroller* column one calm frosted glass backing
+ * (matching the sidebar's clean single-sheet look) so answers, tool calls, thinking lines, timestamps and code blocks
+ * all stay crystal-clear with zero clipping, zero box clutter and zero double-opacity stacking.
+ */
+
+/* Settings pages: keep inner SplitScreen transparent and frost the full area wrapper so there are no side strips. */
+:root:root:root:root:root[data-ocean] [data-area]:has([data-coding-hosted-settings]),
+:root:root:root:root:root[data-ocean] [data-area]:has([data-coding-place-settings]) {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-settings-firm), transparent);
+	-webkit-backdrop-filter: blur(var(--ocean-settings-blur));
+	backdrop-filter: blur(var(--ocean-settings-blur));
+}
+
+/* Clear the narrow inner settings wrapper fills while keeping the outer area frosted. */
+:root:root:root:root:root[data-ocean] [data-coding-hosted-settings],
+:root:root:root:root:root[data-ocean] [data-coding-place-settings],
+:root:root:root:root:root[data-ocean] [data-coding-hosted-settings] > * {
+	background: transparent;
+}
+
+/* Also ensure the main frame wrapper behind the coding app stays clear. */
+:root:root:root:root:root[data-ocean] [data-coding-app] {
+	background: transparent;
+}
+/* Conversation transcript pane: put the single frosted sheet on `[data-pane="transcript"]` / `[data-coding-strip-body="transcript"]`. */
+:root:root:root:root:root[data-ocean] [data-pane="transcript"],
+:root:root:root:root:root[data-ocean] [data-coding-strip-body="transcript"] {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-chat-firm), transparent);
+	-webkit-backdrop-filter: blur(var(--ocean-chat-blur));
+	backdrop-filter: blur(var(--ocean-chat-blur));
+	border-bottom: 0;
+}
+
+/* Conversation transcript pane: clear nested fills on the inner scroller and bottom dock so replies,
+ * thinking and tool calls share ONE uniform frosted sheet without a harsh white strip above the composer. */
+/* Clear any opaque band rendered inside `[data-transcript-dock]` or `[data-main-foot]` directly below the transcript. */
+:root:root:root:root:root[data-ocean] [data-transcript-dock],
+:root:root:root:root:root[data-ocean] [data-transcript-dock] > * {
+	background: transparent;
+}
+
+/* Clear nested fills inside the transcript pane so replies, thinking and tool calls share one uniform sheet. */
+:root:root:root:root:root[data-ocean] [data-transcript-scroller],
+:root:root:root:root:root[data-ocean] [data-transcript-scroller] ~ * {
+	background: transparent;
+}
+/* Hide Pi's and ram4.glass's solid white bottom fade behind the floating composer (`[data-main-foot]::after`). */
+:root:root:root:root:root[data-ocean] [data-transcript] ~ * [data-main-foot]::after,
+:root:root:root:root:root[data-ocean] [data-main-foot] > :not([data-composer])::before,
+:root:root:root:root:root[data-ocean] [class*="dockLine"]::before,
+:root:root:root:root:root[data-ocean] [data-transcript-scroller] + [class*="fade"] {
+	display: none;
+	content: none;
+	background: none;
+}
+
+:root:root:root:root:root[data-ocean] [data-pane-tabs] + [data-pane-group] [data-main-foot]::after {
+	display: none;
+}
+
+/* Remove the hard solid band behind the composer's dock row. */
+:root:root:root:root:root[data-ocean] [data-main-foot],
+:root:root:root:root:root[data-ocean] [data-main-foot]::before {
+	background: transparent;
+	background-image: none;
+	box-shadow: none;
+}
+
+/* Make the active Chat tab match the frosted transcript smoothly. */
+:root:root:root:root:root[data-ocean] [data-pane-tab][data-active],
+:root:root:root:root:root[data-ocean] [data-coding-strip] [role="tab"][data-active] {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-chat-firm), transparent);
+}
+
+/* Steps / tool detail sheet: same clean frosted glass backing. */
+:root:root:root:root:root[data-ocean] [data-transcript-steps] {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-chat-firm), transparent);
+	-webkit-backdrop-filter: blur(var(--ocean-chat-blur));
+	backdrop-filter: blur(var(--ocean-chat-blur));
+}
+
+/* Keep inner markdown & rows completely clean — no per-row borders/margins/paddings that break layout. */
+:root:root:root:root:root[data-ocean] [data-transcript-answer] [data-transcript-markdown] {
+	background: transparent;
+}
+
 /* Floating glass surfaces: header bar, sidebar, tab strip and composer. */
-:root:root[data-ocean] [data-frame] > header:not([data-top-bar="row"]) {
+:root:root:root:root:root[data-ocean] [data-frame] > header:not([data-top-bar="row"]) {
 	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
-	-webkit-backdrop-filter: blur(18px) saturate(1.15);
-	backdrop-filter: blur(18px) saturate(1.15);
+	-webkit-backdrop-filter: blur(var(--ocean-blur));
+	backdrop-filter: blur(var(--ocean-blur));
 }
 
-:root:root[data-ocean] [data-coding-sidebar],
-:root:root[data-ocean] [data-coding-drawer] {
+:root:root:root:root:root[data-ocean] [data-coding-sidebar],
+:root:root:root:root:root[data-ocean] [data-coding-drawer] {
 	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
-	-webkit-backdrop-filter: blur(18px) saturate(1.2);
-	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(var(--ocean-blur));
+	backdrop-filter: blur(var(--ocean-blur));
 }
 
-:root:root[data-ocean] :is([data-pane-tabs], [data-coding-strip]) {
+:root:root:root:root:root[data-ocean] :is([data-pane-tabs], [data-coding-strip]) {
 	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
-	-webkit-backdrop-filter: blur(14px);
-	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(var(--ocean-blur));
+	backdrop-filter: blur(var(--ocean-blur));
 }
 
 :root:root:root:root:root[data-ocean] [data-composer],
@@ -96,9 +194,9 @@ canvas[data-ocean-sea] {
 	--glass-lets: 0.35;
 	border: 1px solid var(--ocean-edge);
 	border-radius: 18px;
-	background: color-mix(in srgb, var(--semantic-color-background-surface) max(var(--ocean-firm), 64%), transparent);
-	-webkit-backdrop-filter: blur(20px) saturate(1.2);
-	backdrop-filter: blur(20px) saturate(1.2);
+	background: color-mix(in srgb, var(--semantic-color-background-surface) var(--ocean-composer-firm), transparent);
+	-webkit-backdrop-filter: blur(var(--ocean-composer-blur));
+	backdrop-filter: blur(var(--ocean-composer-blur));
 	/* In case a host wraps the composer in a rounded surface element, mirror the radius and clip cleanly. */
 	overflow: clip;
 }
@@ -117,23 +215,31 @@ canvas[data-ocean-sea] {
 }
 
 /* Keep menus and dialogs legible over the sea. */
-:root:root[data-ocean] [data-base-ui-portal] :is([data-side], [role="dialog"], [role="alertdialog"]) {
-	background: color-mix(in srgb, var(--semantic-color-background-canvas) max(var(--ocean-firm), 76%), transparent);
-	-webkit-backdrop-filter: blur(22px) saturate(1.15);
-	backdrop-filter: blur(22px) saturate(1.15);
+:root:root:root:root:root[data-ocean] [data-base-ui-portal] :is([data-side], [role="dialog"], [role="alertdialog"]) {
+	background: color-mix(in srgb, var(--semantic-color-background-canvas) var(--ocean-firm), transparent);
+	-webkit-backdrop-filter: blur(var(--ocean-blur));
+	backdrop-filter: blur(var(--ocean-blur));
 }
 
 /* Reduce blur on devices asking for less transparency or higher contrast (`sea-hold.tsx` sets `data-ocean-solid`). */
-:root:root[data-ocean][data-ocean-solid] {
+:root:root:root:root:root[data-ocean][data-ocean-solid] {
 	--ocean-firm: 100%;
+	--ocean-chat-firm: 100%;
+	--ocean-settings-firm: 100%;
+	--ocean-composer-firm: 100%;
 	--ocean-scrim: 100%;
 }
 
-:root:root[data-ocean][data-ocean-solid]
+:root:root:root:root:root[data-ocean][data-ocean-solid]
 	:is(
 		[data-frame] > header,
 		[data-coding-sidebar],
 		[data-coding-drawer],
+		[data-area]:has([data-coding-hosted-settings]),
+		[data-area]:has([data-coding-place-settings]),
+		[data-pane="transcript"],
+		[data-coding-strip-body="transcript"],
+		[data-transcript-steps],
 		[data-pane-tabs],
 		[data-coding-strip],
 		[data-composer],

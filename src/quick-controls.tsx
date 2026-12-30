@@ -1,13 +1,43 @@
 import { Button, Popover } from "@earendil-works/elanor-react";
-import { CloseSmallIcon, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { CloseSmallIcon, RefreshIcon, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useEffect, useRef, useState } from "react";
-import { type Sea, SeaLook } from "../contract.ts";
+import { DEFAULT_SEA, type Sea, SeaLook } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { seaPreview } from "./preview.ts";
 import styles from "./quick-controls.module.css";
 
 const CHOSEN_MS = 280;
+
+type SliderProps = {
+	label: string;
+	value: number;
+	percentText: string;
+	onChange: (value: number) => void;
+};
+
+function QuickSlider({ label, value, percentText, onChange }: SliderProps) {
+	return (
+		<div className={styles.row}>
+			<div className={styles.rowTop}>
+				<span>{label}</span>
+				<output>{percentText}</output>
+			</div>
+			<input
+				aria-label={label}
+				className={styles.range}
+				max={100}
+				min={0}
+				onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+				onInput={(event) => onChange(event.currentTarget.valueAsNumber)}
+				onPointerDown={(event) => event.stopPropagation()}
+				style={{ "--at": value / 100 } as object}
+				type="range"
+				value={value}
+			/>
+		</div>
+	);
+}
 
 /** Subtle wave glyph matching Open Sea's quick control button. */
 function WaveIcon() {
@@ -38,27 +68,19 @@ export function SeaQuickControls() {
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<Partial<Sea>>();
 	const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const latest = useRef({ turn: 0, sea: saved });
+	const latest = useRef<Sea>(saved);
+	latest.current = saved;
 
-	useEffect(() => {
-		latest.current.sea = saved;
-	}, [saved]);
-
-	const rest = () => {
+	const save = async (change: Partial<Sea>) => {
+		const next: Sea = { ...latest.current, ...change };
+		// Immediately update the display ref so subsequent save calls have the right base
+		latest.current = next;
+		await action.overlap((ctx) => set(next, ctx));
 		seaPreview.put(undefined);
 		setDraft(undefined);
 	};
 
-	const save = async (change: Partial<Sea>) => {
-		const mine = ++latest.current.turn;
-		const next: Sea = { ...latest.current.sea, ...change };
-		latest.current.sea = next;
-		await action.overlap((ctx) => set(next, ctx));
-		if (mine !== latest.current.turn) return;
-		rest();
-	};
-
-	const slide = (key: "sea" | "sun" | "glass", value: number) => {
+	const slide = (key: "sea" | "sun" | "glass" | "chatGlass" | "settingsGlass" | "composerGlass", value: number) => {
 		const extra: Partial<Sea> = key === "sun" ? { cycle: false } : {};
 		const nextDraft: Partial<Sea> = { ...(seaPreview.now() ?? {}), ...extra, [key]: value };
 		seaPreview.put(nextDraft);
@@ -94,9 +116,22 @@ export function SeaQuickControls() {
 				/>
 				<Popover.Portal>
 					<Popover.Positioner align="start" side="top" sideOffset={10}>
-						<Popover.Popup className={styles.panel} data-ocean-quick-panel="">
+						<Popover.Popup
+							className={styles.panel}
+							data-ocean-quick-panel=""
+							onPointerDown={(event) => event.stopPropagation()}
+						>
 							<div className={styles.header}>
 								<span className={styles.title}>{t("skinSettings")}</span>
+								<Button
+									aria-label={t("reset")}
+									density="compact"
+									hierarchy="tertiary"
+									onClick={() => void save(DEFAULT_SEA)}
+									title={t("reset")}
+								>
+									<RefreshIcon />
+								</Button>
 								<Button
 									aria-label={t("close")}
 									density="compact"
@@ -106,51 +141,42 @@ export function SeaQuickControls() {
 									<CloseSmallIcon />
 								</Button>
 							</div>
-							<label className={styles.row}>
-								<div className={styles.rowTop}>
-									<span>{t("waves")}</span>
-									<output>{t("percent", shown.sea)}</output>
-								</div>
-								<input
-									className={styles.range}
-									max={100}
-									min={0}
-									onChange={(event) => slide("sea", event.currentTarget.valueAsNumber)}
-									style={{ "--at": shown.sea / 100 } as object}
-									type="range"
-									value={shown.sea}
-								/>
-							</label>
-							<label className={styles.row}>
-								<div className={styles.rowTop}>
-									<span>{t("sun")}</span>
-									<output>{t("percent", shown.sun)}</output>
-								</div>
-								<input
-									className={styles.range}
-									max={100}
-									min={0}
-									onChange={(event) => slide("sun", event.currentTarget.valueAsNumber)}
-									style={{ "--at": shown.sun / 100 } as object}
-									type="range"
-									value={shown.sun}
-								/>
-							</label>
-							<label className={styles.row}>
-								<div className={styles.rowTop}>
-									<span>{t("glass")}</span>
-									<output>{t("percent", shown.glass)}</output>
-								</div>
-								<input
-									className={styles.range}
-									max={100}
-									min={0}
-									onChange={(event) => slide("glass", event.currentTarget.valueAsNumber)}
-									style={{ "--at": shown.glass / 100 } as object}
-									type="range"
-									value={shown.glass}
-								/>
-							</label>
+							<QuickSlider
+								label={t("waves")}
+								onChange={(v) => slide("sea", v)}
+								percentText={t("percent", shown.sea)}
+								value={shown.sea}
+							/>
+							<QuickSlider
+								label={t("sun")}
+								onChange={(v) => slide("sun", v)}
+								percentText={t("percent", shown.sun)}
+								value={shown.sun}
+							/>
+							<QuickSlider
+								label={t("glass")}
+								onChange={(v) => slide("glass", v)}
+								percentText={t("percent", shown.glass)}
+								value={shown.glass}
+							/>
+							<QuickSlider
+								label={t("chatGlass")}
+								onChange={(v) => slide("chatGlass", v)}
+								percentText={t("percent", shown.chatGlass)}
+								value={shown.chatGlass}
+							/>
+							<QuickSlider
+								label={t("settingsGlass")}
+								onChange={(v) => slide("settingsGlass", v)}
+								percentText={t("percent", shown.settingsGlass)}
+								value={shown.settingsGlass}
+							/>
+							<QuickSlider
+								label={t("composerGlass")}
+								onChange={(v) => slide("composerGlass", v)}
+								percentText={t("percent", shown.composerGlass)}
+								value={shown.composerGlass}
+							/>
 							<div className={styles.toggles}>
 								<button
 									aria-pressed={shown.cycle}

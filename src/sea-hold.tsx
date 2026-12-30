@@ -46,7 +46,7 @@ export function SeaHold() {
 	}, [solid]);
 
 	useEffect(() => {
-		paintSolid(solid ? 0 : current.glass);
+		paintSolid(current, solid);
 		renderer.current?.set(current);
 	}, [current, solid]);
 

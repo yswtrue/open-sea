@@ -1,7 +1,8 @@
+import { Button } from "@earendil-works/elanor-react";
 import { ErrorLine, SwitchRow, useAction, useMessages, ValueRow } from "@earendil-works/pi-roam/v1/web";
 import { type PreferenceControlProps, usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useEffect, useRef, useState } from "react";
-import { type Sea, SeaLook } from "../contract.ts";
+import { DEFAULT_SEA, type Sea, SeaLook } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { seaPreview } from "./preview.ts";
 import styles from "./rows.module.css";
@@ -20,8 +21,10 @@ export function SeaRows(_props: PreferenceControlProps) {
 	const latest = useRef({ turn: 0, sea: saved });
 
 	useEffect(() => {
-		latest.current.sea = saved;
-	}, [saved]);
+		if (draft === undefined) {
+			latest.current.sea = saved;
+		}
+	}, [saved, draft]);
 
 	const rest = () => {
 		seaPreview.put(undefined);
@@ -36,10 +39,11 @@ export function SeaRows(_props: PreferenceControlProps) {
 		const result = await action.overlap((ctx) => set(next, ctx));
 		if (mine !== latest.current.turn) return;
 		if (result.kind === "failed") setRefusal(result.error);
+		else latest.current.sea = next;
 		rest();
 	};
 
-	const slide = (key: "sea" | "sun" | "glass", value: number) => {
+	const slide = (key: "sea" | "sun" | "glass" | "chatGlass" | "settingsGlass" | "composerGlass", value: number) => {
 		const extra: Partial<Sea> = key === "sun" ? { cycle: false } : {};
 		const nextDraft: Partial<Sea> = { ...(seaPreview.now() ?? {}), ...extra, [key]: value };
 		seaPreview.put(nextDraft);
@@ -115,6 +119,60 @@ export function SeaRows(_props: PreferenceControlProps) {
 				description={t("glassLine")}
 				label={t("glass")}
 			/>
+			<ValueRow
+				control={
+					<span className={styles.slider}>
+						<input
+							aria-label={t("chatGlass")}
+							max={100}
+							min={0}
+							onChange={(event) => slide("chatGlass", event.currentTarget.valueAsNumber)}
+							style={{ "--at": shown.chatGlass / 100 } as object}
+							type="range"
+							value={shown.chatGlass}
+						/>
+						<output aria-hidden="true">{t("percent", shown.chatGlass)}</output>
+					</span>
+				}
+				description={t("chatGlassLine")}
+				label={t("chatGlass")}
+			/>
+			<ValueRow
+				control={
+					<span className={styles.slider}>
+						<input
+							aria-label={t("settingsGlass")}
+							max={100}
+							min={0}
+							onChange={(event) => slide("settingsGlass", event.currentTarget.valueAsNumber)}
+							style={{ "--at": shown.settingsGlass / 100 } as object}
+							type="range"
+							value={shown.settingsGlass}
+						/>
+						<output aria-hidden="true">{t("percent", shown.settingsGlass)}</output>
+					</span>
+				}
+				description={t("settingsGlassLine")}
+				label={t("settingsGlass")}
+			/>
+			<ValueRow
+				control={
+					<span className={styles.slider}>
+						<input
+							aria-label={t("composerGlass")}
+							max={100}
+							min={0}
+							onChange={(event) => slide("composerGlass", event.currentTarget.valueAsNumber)}
+							style={{ "--at": shown.composerGlass / 100 } as object}
+							type="range"
+							value={shown.composerGlass}
+						/>
+						<output aria-hidden="true">{t("percent", shown.composerGlass)}</output>
+					</span>
+				}
+				description={t("composerGlassLine")}
+				label={t("composerGlass")}
+			/>
 			<SwitchRow
 				checked={shown.cycle}
 				description={t("cycleLine")}
@@ -126,6 +184,15 @@ export function SeaRows(_props: PreferenceControlProps) {
 				description={t("motionLine")}
 				label={t("motion")}
 				onChange={(motion) => void save({ motion })}
+			/>
+			<ValueRow
+				control={
+					<Button density="compact" hierarchy="secondary" onClick={() => void save(DEFAULT_SEA)}>
+						{t("reset")}
+					</Button>
+				}
+				description={t("titleLine")}
+				label={t("reset")}
 			/>
 			{refusal === undefined ? null : (
 				<li>
